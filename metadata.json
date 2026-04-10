@@ -1,0 +1,5 @@
+{
+  "name": "Orion WhatsApp AI Bot",
+  "description": "Headless WhatsApp chatbot with advanced RAG, memory, and multi-LLM integration dashboard.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,73 @@
+{
+  "entities": {
+    "settings": {
+      "title": "Settings",
+      "description": "Global bot settings and API keys",
+      "type": "object",
+      "properties": {
+        "botName": { "type": "string" },
+        "personality": { "type": "string" },
+        "useRAG": { "type": "boolean" },
+        "useMemory": { "type": "boolean" },
+        "defaultProvider": { "type": "string", "enum": ["gemini", "openrouter", "openai", "lmstudio", "ollama"] },
+        "apiKeys": {
+          "type": "object",
+          "properties": {
+            "openai": { "type": "string" },
+            "openrouter": { "type": "string" },
+            "elevenlabs": { "type": "string" },
+            "cohere": { "type": "string" },
+            "github": { "type": "string" }
+          }
+        },
+        "localModels": {
+          "type": "object",
+          "properties": {
+            "lmstudio": { "type": "string" },
+            "ollama": { "type": "string" }
+          }
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["botName", "personality"]
+    },
+    "log": {
+      "title": "Log",
+      "description": "System and AI logs",
+      "type": "object",
+      "properties": {
+        "msg": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "error", "ai"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["msg", "type", "timestamp"]
+    },
+    "document": {
+      "title": "Document",
+      "description": "RAG Knowledge Base document metadata",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "size": { "type": "number" },
+        "type": { "type": "string" },
+        "status": { "type": "string", "enum": ["INDEXING", "INDEXED", "ERROR"] },
+        "uploadedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "status", "uploadedAt"]
+    }
+  },
+  "firestore": {
+    "/config/bot": {
+      "schema": "settings",
+      "description": "Singleton configuration for the bot"
+    },
+    "/logs/{logId}": {
+      "schema": "log",
+      "description": "System logs collection"
+    },
+    "/knowledge/{docId}": {
+      "schema": "document",
+      "description": "RAG documents collection"
+    }
+  }
+}

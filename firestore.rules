@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: config
+    // Document ID: bot
+    // Fields:
+    //   - botName: string (required)
+    //   - personality: string (required)
+    //   - useRAG: bool
+    //   - useMemory: bool
+    //   - apiKeys: map (openai, openrouter, elevenlabs, cohere, github)
+    //   - localModels: map (lmstudio, ollama)
+    //   - updatedAt: timestamp
+    //
+    // Collection: logs
+    // Document ID: auto-generated
+    // Fields:
+    //   - msg: string (required)
+    //   - type: string (required, enum: info, error, ai)
+    //   - timestamp: timestamp (required)
+    //
+    // Collection: knowledge
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - size: number
+    //   - type: string
+    //   - status: string (required, enum: INDEXING, INDEXED, ERROR)
+    //   - uploadedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "schubachr@yahoo.com" && request.auth.token.email_verified == true);
+    }
+
+    function isValidSettings(data) {
+      return data.botName is string && data.botName.size() > 0 && data.botName.size() < 100 &&
+             data.personality is string && data.personality.size() > 0 && data.personality.size() < 5000 &&
+             data.defaultProvider in ['gemini', 'openrouter', 'openai', 'lmstudio', 'ollama'];
+    }
+
+    function isValidLog(data) {
+      return data.msg is string && data.msg.size() > 0 && data.msg.size() < 2000 &&
+             data.type in ['info', 'error', 'ai'] &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidDoc(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 255 &&
+             data.status in ['INDEXING', 'INDEXED', 'ERROR'] &&
+             data.uploadedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /config/bot {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+
+    match /logs/{logId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidLog(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /knowledge/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidDoc(request.resource.data);
+    }
+  }
+}
